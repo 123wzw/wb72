@@ -1,0 +1,334 @@
+{
+  "metadata": {
+    "tool": "Network Traffic Analyzer",
+    "export_time": "2026-06-20T00:36:33.411157",
+    "total_alerts": 4
+  },
+  "alerts": [
+    {
+      "id": 1,
+      "alert_type": "PORT_SCAN",
+      "severity": "high",
+      "source_ip": "203.0.113.45",
+      "target_ip": "192.168.1.100",
+      "source_port": 0,
+      "target_port": 0,
+      "timestamp": 1781882474.833911,
+      "description": "Port scan detected: 203.0.113.45 scanned 20 ports on 192.168.1.100",
+      "packet_count": 20,
+      "country": "",
+      "city": "",
+      "latitude": 0.0,
+      "longitude": 0.0
+    },
+    {
+      "id": 2,
+      "alert_type": "SYN_FLOOD",
+      "severity": "critical",
+      "source_ip": "198.51.100.23",
+      "target_ip": "192.168.1.100",
+      "source_port": 0,
+      "target_port": 0,
+      "timestamp": 1781882534.734584,
+      "description": "SYN flood detected: 100 SYN packets from 198.51.100.23 to 192.168.1.100",
+      "packet_count": 100,
+      "country": "",
+      "city": "",
+      "latitude": 0.0,
+      "longitude": 0.0
+    },
+    {
+      "id": 3,
+      "alert_type": "ICMP_FLOOD",
+      "severity": "high",
+      "source_ip": "192.0.2.89",
+      "target_ip": "192.168.1.100",
+      "source_port": 0,
+      "target_port": 0,
+      "timestamp": 1781882594.745438,
+      "description": "ICMP flood detected: 50 ICMP packets from 192.0.2.89 to 192.168.1.100",
+      "packet_count": 50,
+      "country": "",
+      "city": "",
+      "latitude": 0.0,
+      "longitude": 0.0
+    },
+    {
+      "id": 4,
+      "alert_type": "DDoS",
+      "severity": "critical",
+      "source_ip": "172.16.141.85,172.16.231.135,172.16.27.220,172.16.20.32,172.16.186.123,172.16.88.249,172.16.192.59,172.16.205.9,172.16.141.143,172.16.192.174",
+      "target_ip": "192.168.1.100",
+      "source_port": 0,
+      "target_port": 0,
+      "timestamp": 1781882654.741292,
+      "description": "DDoS attack detected: 100 packets from 20 sources to 192.168.1.100 in 10.0s",
+      "packet_count": 100,
+      "country": "",
+      "city": "",
+      "latitude": 0.0,
+      "longitude": 0.0
+    }
+  ],
+  "summary": {
+    "by_type": {
+      "PORT_SCAN": 1,
+      "SYN_FLOOD": 1,
+      "ICMP_FLOOD": 1,
+      "DDoS": 1
+    },
+    "by_severity": {
+      "high": 2,
+      "critical": 2
+    },
+    "attack_graph": {
+      "nodes": [
+        {
+          "id": "203.0.113.45",
+          "label": "203.0.113.45",
+          "type": "attacker",
+          "country": "",
+          "city": "",
+          "latitude": 0.0,
+          "longitude": 0.0
+        },
+        {
+          "id": "192.168.1.100",
+          "label": "192.168.1.100",
+          "type": "target",
+          "country": "",
+          "city": "",
+          "latitude": 0,
+          "longitude": 0
+        },
+        {
+          "id": "198.51.100.23",
+          "label": "198.51.100.23",
+          "type": "attacker",
+          "country": "",
+          "city": "",
+          "latitude": 0.0,
+          "longitude": 0.0
+        },
+        {
+          "id": "192.0.2.89",
+          "label": "192.0.2.89",
+          "type": "attacker",
+          "country": "",
+          "city": "",
+          "latitude": 0.0,
+          "longitude": 0.0
+        },
+        {
+          "id": "172.16.141.85",
+          "label": "172.16.141.85",
+          "type": "attacker",
+          "country": "",
+          "city": "",
+          "latitude": 0.0,
+          "longitude": 0.0
+        },
+        {
+          "id": "172.16.231.135",
+          "label": "172.16.231.135",
+          "type": "attacker",
+          "country": "",
+          "city": "",
+          "latitude": 0.0,
+          "longitude": 0.0
+        },
+        {
+          "id": "172.16.27.220",
+          "label": "172.16.27.220",
+          "type": "attacker",
+          "country": "",
+          "city": "",
+          "latitude": 0.0,
+          "longitude": 0.0
+        },
+        {
+          "id": "172.16.20.32",
+          "label": "172.16.20.32",
+          "type": "attacker",
+          "country": "",
+          "city": "",
+          "latitude": 0.0,
+          "longitude": 0.0
+        },
+        {
+          "id": "172.16.186.123",
+          "label": "172.16.186.123",
+          "type": "attacker",
+          "country": "",
+          "city": "",
+          "latitude": 0.0,
+          "longitude": 0.0
+        },
+        {
+          "id": "172.16.88.249",
+          "label": "172.16.88.249",
+          "type": "attacker",
+          "country": "",
+          "city": "",
+          "latitude": 0.0,
+          "longitude": 0.0
+        },
+        {
+          "id": "172.16.192.59",
+          "label": "172.16.192.59",
+          "type": "attacker",
+          "country": "",
+          "city": "",
+          "latitude": 0.0,
+          "longitude": 0.0
+        },
+        {
+          "id": "172.16.205.9",
+          "label": "172.16.205.9",
+          "type": "attacker",
+          "country": "",
+          "city": "",
+          "latitude": 0.0,
+          "longitude": 0.0
+        },
+        {
+          "id": "172.16.141.143",
+          "label": "172.16.141.143",
+          "type": "attacker",
+          "country": "",
+          "city": "",
+          "latitude": 0.0,
+          "longitude": 0.0
+        },
+        {
+          "id": "172.16.192.174",
+          "label": "172.16.192.174",
+          "type": "attacker",
+          "country": "",
+          "city": "",
+          "latitude": 0.0,
+          "longitude": 0.0
+        }
+      ],
+      "edges": [
+        {
+          "source": "203.0.113.45",
+          "target": "192.168.1.100",
+          "attack_type": "PORT_SCAN",
+          "severity": "high",
+          "color": "#f97316",
+          "description": "Port scan detected: 203.0.113.45 scanned 20 ports on 192.168.1.100",
+          "packet_count": 20
+        },
+        {
+          "source": "198.51.100.23",
+          "target": "192.168.1.100",
+          "attack_type": "SYN_FLOOD",
+          "severity": "critical",
+          "color": "#ec4899",
+          "description": "SYN flood detected: 100 SYN packets from 198.51.100.23 to 192.168.1.100",
+          "packet_count": 100
+        },
+        {
+          "source": "192.0.2.89",
+          "target": "192.168.1.100",
+          "attack_type": "ICMP_FLOOD",
+          "severity": "high",
+          "color": "#a855f7",
+          "description": "ICMP flood detected: 50 ICMP packets from 192.0.2.89 to 192.168.1.100",
+          "packet_count": 50
+        },
+        {
+          "source": "172.16.141.85",
+          "target": "192.168.1.100",
+          "attack_type": "DDoS",
+          "severity": "critical",
+          "color": "#ef4444",
+          "description": "DDoS attack detected: 100 packets from 20 sources to 192.168.1.100 in 10.0s",
+          "packet_count": 100
+        },
+        {
+          "source": "172.16.231.135",
+          "target": "192.168.1.100",
+          "attack_type": "DDoS",
+          "severity": "critical",
+          "color": "#ef4444",
+          "description": "DDoS attack detected: 100 packets from 20 sources to 192.168.1.100 in 10.0s",
+          "packet_count": 100
+        },
+        {
+          "source": "172.16.27.220",
+          "target": "192.168.1.100",
+          "attack_type": "DDoS",
+          "severity": "critical",
+          "color": "#ef4444",
+          "description": "DDoS attack detected: 100 packets from 20 sources to 192.168.1.100 in 10.0s",
+          "packet_count": 100
+        },
+        {
+          "source": "172.16.20.32",
+          "target": "192.168.1.100",
+          "attack_type": "DDoS",
+          "severity": "critical",
+          "color": "#ef4444",
+          "description": "DDoS attack detected: 100 packets from 20 sources to 192.168.1.100 in 10.0s",
+          "packet_count": 100
+        },
+        {
+          "source": "172.16.186.123",
+          "target": "192.168.1.100",
+          "attack_type": "DDoS",
+          "severity": "critical",
+          "color": "#ef4444",
+          "description": "DDoS attack detected: 100 packets from 20 sources to 192.168.1.100 in 10.0s",
+          "packet_count": 100
+        },
+        {
+          "source": "172.16.88.249",
+          "target": "192.168.1.100",
+          "attack_type": "DDoS",
+          "severity": "critical",
+          "color": "#ef4444",
+          "description": "DDoS attack detected: 100 packets from 20 sources to 192.168.1.100 in 10.0s",
+          "packet_count": 100
+        },
+        {
+          "source": "172.16.192.59",
+          "target": "192.168.1.100",
+          "attack_type": "DDoS",
+          "severity": "critical",
+          "color": "#ef4444",
+          "description": "DDoS attack detected: 100 packets from 20 sources to 192.168.1.100 in 10.0s",
+          "packet_count": 100
+        },
+        {
+          "source": "172.16.205.9",
+          "target": "192.168.1.100",
+          "attack_type": "DDoS",
+          "severity": "critical",
+          "color": "#ef4444",
+          "description": "DDoS attack detected: 100 packets from 20 sources to 192.168.1.100 in 10.0s",
+          "packet_count": 100
+        },
+        {
+          "source": "172.16.141.143",
+          "target": "192.168.1.100",
+          "attack_type": "DDoS",
+          "severity": "critical",
+          "color": "#ef4444",
+          "description": "DDoS attack detected: 100 packets from 20 sources to 192.168.1.100 in 10.0s",
+          "packet_count": 100
+        },
+        {
+          "source": "172.16.192.174",
+          "target": "192.168.1.100",
+          "attack_type": "DDoS",
+          "severity": "critical",
+          "color": "#ef4444",
+          "description": "DDoS attack detected: 100 packets from 20 sources to 192.168.1.100 in 10.0s",
+          "packet_count": 100
+        }
+      ]
+    }
+  }
+}

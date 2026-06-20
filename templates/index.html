@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网络流量攻击分析仪表板</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #e2e8f0; }
+        .header { background: #1e293b; padding: 20px 30px; border-bottom: 1px solid #334155; }
+        .header h1 { font-size: 24px; color: #f8fafc; }
+        .header p { color: #94a3b8; margin-top: 4px; }
+        .container { padding: 20px 30px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: #1e293b; border-radius: 8px; padding: 18px; border: 1px solid #334155; }
+        .stat-card .label { font-size: 13px; color: #94a3b8; text-transform: uppercase; }
+        .stat-card .value { font-size: 28px; font-weight: bold; margin-top: 6px; }
+        .stat-card.critical .value { color: #ef4444; }
+        .stat-card.high .value { color: #f97316; }
+        .stat-card.medium .value { color: #eab308; }
+        .stat-card.total .value { color: #38bdf8; }
+        .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px; }
+        .panel-full { margin-bottom: 25px; }
+        @media (max-width: 1024px) { .panels { grid-template-columns: 1fr; } }
+        .panel { background: #1e293b; border-radius: 8px; border: 1px solid #334155; overflow: hidden; }
+        .panel-header { padding: 15px 20px; border-bottom: 1px solid #334155; font-weight: 600; color: #f8fafc; display: flex; align-items: center; justify-content: space-between; }
+        .panel-header .legend { font-size: 12px; font-weight: 400; color: #94a3b8; }
+        .panel-header .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+        .panel-body { padding: 15px; }
+        #map { height: 420px; border-radius: 4px; }
+        #timeline { height: 420px; padding: 10px; }
+        #attackGraph { height: 500px; border-radius: 4px; background: #0f172a; position: relative; }
+        .timeline-container { position: relative; height: 100%; overflow-y: auto; }
+        .timeline-item { position: relative; padding: 10px 15px 10px 30px; border-left: 2px solid #334155; margin-left: 10px; margin-bottom: 5px; }
+        .timeline-item::before { content: ''; position: absolute; left: -7px; top: 15px; width: 12px; height: 12px; border-radius: 50%; background: #3b82f6; }
+        .timeline-item.critical::before { background: #ef4444; }
+        .timeline-item.high::before { background: #f97316; }
+        .timeline-item.medium::before { background: #eab308; }
+        .timeline-time { font-size: 12px; color: #94a3b8; }
+        .timeline-title { font-size: 14px; font-weight: 600; margin-top: 2px; }
+        .timeline-desc { font-size: 12px; color: #cbd5e1; margin-top: 3px; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-right: 6px; }
+        .badge-PORT_SCAN { background: #f9731620; color: #f97316; }
+        .badge-DDoS { background: #ef444420; color: #ef4444; }
+        .badge-SYN_FLOOD { background: #ec489920; color: #ec4899; }
+        .badge-ICMP_FLOOD { background: #a855f720; color: #a855f7; }
+        .alerts-table { width: 100%; border-collapse: collapse; }
+        .alerts-table th, .alerts-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #334155; font-size: 13px; }
+        .alerts-table th { background: #0f172a; color: #94a3b8; font-weight: 600; text-transform: uppercase; font-size: 11px; }
+        .alerts-table tr:hover { background: #33415540; }
+        .leaflet-popup-content-wrapper { background: #1e293b; color: #e2e8f0; }
+        .leaflet-popup-tip { background: #1e293b; }
+        .popup-title { font-weight: bold; margin-bottom: 5px; color: #f8fafc; }
+        .popup-row { font-size: 12px; margin: 2px 0; }
+        .graph-tooltip { position: absolute; background: #1e293b; border: 1px solid #475569; border-radius: 6px; padding: 10px 14px; font-size: 12px; pointer-events: none; z-index: 100; box-shadow: 0 4px 20px rgba(0,0,0,.5); max-width: 320px; display: none; }
+        .graph-tooltip .tt-title { font-weight: 700; margin-bottom: 4px; color: #f8fafc; }
+        .graph-tooltip .tt-row { color: #cbd5e1; margin: 2px 0; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>网络流量攻击分析仪表板</h1>
+        <p>实时监测网络攻击威胁</p>
+    </div>
+    <div class="container">
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card total"><div class="label">总告警数</div><div class="value">0</div></div>
+            <div class="stat-card critical"><div class="label">严重级别</div><div class="value">0</div></div>
+            <div class="stat-card high"><div class="label">高危级别</div><div class="value">0</div></div>
+            <div class="stat-card medium"><div class="label">中危级别</div><div class="value">0</div></div>
+        </div>
+        <div class="panel panel-full">
+            <div class="panel-header">
+                攻击链关联图
+                <div class="legend">
+                    <span style="background:#f97316;"></span>端口扫描
+                    <span style="background:#ef4444;margin-left:8px;"></span>DDoS
+                    <span style="background:#ec4899;margin-left:8px;"></span>SYN Flood
+                    <span style="background:#a855f7;margin-left:8px;"></span>ICMP Flood
+                    &nbsp;|&nbsp;
+                    <span style="background:#ef4444;width:8px;height:8px;display:inline-block;border-radius:50%;"></span>攻击源
+                    <span style="background:#38bdf8;width:8px;height:8px;display:inline-block;border-radius:50%;margin-left:6px;"></span>目标
+                </div>
+            </div>
+            <div class="panel-body">
+                <div id="attackGraph"></div>
+                <div class="graph-tooltip" id="graphTooltip"></div>
+            </div>
+        </div>
+        <div class="panels">
+            <div class="panel">
+                <div class="panel-header">攻击源地理位置分布</div>
+                <div class="panel-body"><div id="map"></div></div>
+            </div>
+            <div class="panel">
+                <div class="panel-header">攻击时间线</div>
+                <div class="panel-body"><div id="timeline"><div class="timeline-container" id="timelineContainer"></div></div></div>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-header">告警详情列表</div>
+            <div class="panel-body" style="padding: 0;">
+                <table class="alerts-table" id="alertsTable">
+                    <thead>
+                        <tr>
+                            <th>类型</th><th>级别</th><th>源IP</th><th>目标IP</th><th>时间</th><th>位置</th><th>描述</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let map;
+        let markers = [];
+        const alertColors = {
+            critical: '#ef4444',
+            high: '#f97316',
+            medium: '#eab308'
+        };
+
+        function initMap() {
+            map = L.map('map').setView([30, 105], 3);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 18
+            }).addTo(map);
+        }
+
+        function clearMarkers() {
+            markers.forEach(m => map.removeLayer(m));
+            markers = [];
+        }
+
+        function addMarker(lat, lng, data) {
+            if (lat === 0 && lng === 0) return;
+            const color = alertColors[data.severity] || '#3b82f6';
+            const icon = L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="width:24px;height:24px;background:${color};border-radius:50%;border:3px solid #fff;box-shadow:0 0 10px ${color}80;"></div>`,
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+            const marker = L.marker([lat, lng], { icon }).addTo(map);
+            const popupHtml = `
+                <div class="popup-title">${data.alert_type} - ${data.severity.toUpperCase()}</div>
+                <div class="popup-row"><strong>源IP:</strong> ${data.source_ip}</div>
+                <div class="popup-row"><strong>目标IP:</strong> ${data.target_ip || '-'}</div>
+                <div class="popup-row"><strong>位置:</strong> ${data.country || ''} ${data.city || ''}</div>
+                <div class="popup-row"><strong>包数量:</strong> ${data.packet_count || 0}</div>
+                <div class="popup-row"><strong>描述:</strong> ${data.description || ''}</div>
+            `;
+            marker.bindPopup(popupHtml);
+            markers.push(marker);
+        }
+
+        function updateStats(stats) {
+            const grid = document.getElementById('statsGrid');
+            grid.innerHTML = `
+                <div class="stat-card total"><div class="label">总告警数</div><div class="value">${stats.total}</div></div>
+                <div class="stat-card critical"><div class="label">严重级别</div><div class="value">${stats.by_severity.critical || 0}</div></div>
+                <div class="stat-card high"><div class="label">高危级别</div><div class="value">${stats.by_severity.high || 0}</div></div>
+                <div class="stat-card medium"><div class="label">中危级别</div><div class="value">${stats.by_severity.medium || 0}</div></div>
+            `;
+            for (const [type, count] of Object.entries(stats.by_type)) {
+                const card = document.createElement('div');
+                card.className = 'stat-card';
+                card.innerHTML = `<div class="label">${type}</div><div class="value">${count}</div>`;
+                grid.appendChild(card);
+            }
+        }
+
+        function updateTimeline(alerts) {
+            const container = document.getElementById('timelineContainer');
+            if (alerts.length === 0) {
+                container.innerHTML = '<div style="color:#64748b;text-align:center;padding:40px;">暂无告警数据</div>';
+                return;
+            }
+            alerts.sort((a, b) => b.timestamp - a.timestamp);
+            container.innerHTML = alerts.slice(0, 100).map(alert => {
+                const time = new Date(alert.timestamp * 1000).toLocaleString('zh-CN');
+                return `
+                    <div class="timeline-item ${alert.severity}">
+                        <div class="timeline-time">${time}</div>
+                        <div class="timeline-title">
+                            <span class="badge badge-${alert.alert_type}">${alert.alert_type}</span>
+                            ${alert.source_ip} → ${alert.target_ip || '-'}
+                        </div>
+                        <div class="timeline-desc">${alert.description || ''}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateTable(alerts) {
+            const tbody = document.querySelector('#alertsTable tbody');
+            if (alerts.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#64748b;">暂无告警数据</td></tr>';
+                return;
+            }
+            alerts.sort((a, b) => b.timestamp - a.timestamp);
+            tbody.innerHTML = alerts.map(alert => {
+                const time = new Date(alert.timestamp * 1000).toLocaleString('zh-CN');
+                const location = [alert.country, alert.city].filter(Boolean).join(', ') || '-';
+                return `
+                    <tr>
+                        <td><span class="badge badge-${alert.alert_type}">${alert.alert_type}</span></td>
+                        <td><span style="color:${alertColors[alert.severity] || '#94a3b8'}">${alert.severity.toUpperCase()}</span></td>
+                        <td>${alert.source_ip}</td>
+                        <td>${alert.target_ip || '-'}</td>
+                        <td>${time}</td>
+                        <td>${location}</td>
+                        <td style="max-width:400px;">${alert.description || '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderAttackGraph(graphData) {
+            const container = document.getElementById('attackGraph');
+            const tooltip = document.getElementById('graphTooltip');
+            d3.select('#attackGraph svg').remove();
+
+            if (!graphData.nodes.length) {
+                container.innerHTML = '<div style="color:#64748b;text-align:center;padding:60px;">暂无攻击链关联数据</div>';
+                return;
+            }
+
+            const width = container.clientWidth;
+            const height = container.clientHeight || 500;
+
+            const svg = d3.select('#attackGraph')
+                .append('svg')
+                .attr('width', width)
+                .attr('height', height);
+
+            const nodeMap = {};
+            graphData.nodes.forEach(n => { nodeMap[n.id] = { ...n }; });
+
+            const links = graphData.edges.map(e => ({
+                source: e.source,
+                target: e.target,
+                attack_type: e.attack_type,
+                severity: e.severity,
+                color: e.color,
+                description: e.description,
+                packet_count: e.packet_count,
+            }));
+
+            const nodes = Object.values(nodeMap);
+
+            const simulation = d3.forceSimulation(nodes)
+                .force('link', d3.forceLink(links).id(d => d.id).distance(120))
+                .force('charge', d3.forceManyBody().strength(-400))
+                .force('center', d3.forceCenter(width / 2, height / 2))
+                .force('collision', d3.forceCollide().radius(40));
+
+            const linkGroup = svg.append('g');
+            const linkElements = linkGroup.selectAll('line')
+                .data(links)
+                .enter().append('line')
+                .attr('stroke', d => d.color)
+                .attr('stroke-width', d => d.severity === 'critical' ? 3 : 2)
+                .attr('stroke-opacity', 0.6)
+                .attr('marker-end', d => {
+                    return 'url(#arrow-' + d.attack_type + ')';
+                });
+
+            const uniqueTypes = [...new Set(links.map(l => l.attack_type))];
+            const typeColorMap = {};
+            links.forEach(l => { typeColorMap[l.attack_type] = l.color; });
+
+            const defs = svg.append('defs');
+            uniqueTypes.forEach(t => {
+                defs.append('marker')
+                    .attr('id', 'arrow-' + t)
+                    .attr('viewBox', '0 -5 10 10')
+                    .attr('refX', 28)
+                    .attr('refY', 0)
+                    .attr('markerWidth', 8)
+                    .attr('markerHeight', 8)
+                    .attr('orient', 'auto')
+                    .append('path')
+                    .attr('d', 'M0,-5L10,0L0,5')
+                    .attr('fill', typeColorMap[t]);
+            });
+
+            const linkLabels = linkGroup.selectAll('text')
+                .data(links)
+                .enter().append('text')
+                .attr('fill', d => d.color)
+                .attr('font-size', 10)
+                .attr('text-anchor', 'middle')
+                .attr('dy', -6)
+                .text(d => d.attack_type);
+
+            const nodeGroup = svg.append('g');
+            const nodeElements = nodeGroup.selectAll('g')
+                .data(nodes)
+                .enter().append('g')
+                .call(d3.drag()
+                    .on('start', (event, d) => {
+                        if (!event.active) simulation.alphaTarget(0.3).restart();
+                        d.fx = d.x; d.fy = d.y;
+                    })
+                    .on('drag', (event, d) => {
+                        d.fx = event.x; d.fy = event.y;
+                    })
+                    .on('end', (event, d) => {
+                        if (!event.active) simulation.alphaTarget(0);
+                        d.fx = null; d.fy = null;
+                    })
+                );
+
+            nodeElements.append('circle')
+                .attr('r', d => {
+                    const connCount = links.filter(l => l.source.id === d.id || l.target.id === d.id || l.source === d.id || l.target === d.id).length;
+                    return Math.max(12, Math.min(28, 12 + connCount * 2));
+                })
+                .attr('fill', d => d.type === 'attacker' ? '#ef4444' : '#38bdf8')
+                .attr('stroke', d => d.type === 'attacker' ? '#fca5a5' : '#7dd3fc')
+                .attr('stroke-width', 2)
+                .attr('opacity', 0.9);
+
+            nodeElements.append('text')
+                .attr('dy', d => {
+                    const connCount = links.filter(l => l.source.id === d.id || l.target.id === d.id || l.source === d.id || l.target === d.id).length;
+                    return Math.max(12, Math.min(28, 12 + connCount * 2)) + 14;
+                })
+                .attr('text-anchor', 'middle')
+                .attr('fill', '#94a3b8')
+                .attr('font-size', 10)
+                .text(d => d.label.length > 15 ? d.label.slice(0, 15) + '...' : d.label);
+
+            nodeElements.on('mouseover', (event, d) => {
+                const connLinks = links.filter(l => {
+                    const sid = typeof l.source === 'object' ? l.source.id : l.source;
+                    const tid = typeof l.target === 'object' ? l.target.id : l.target;
+                    return sid === d.id || tid === d.id;
+                });
+                const types = [...new Set(connLinks.map(l => l.attack_type))];
+                const loc = [d.country, d.city].filter(Boolean).join(', ');
+                tooltip.innerHTML = `
+                    <div class="tt-title">${d.type === 'attacker' ? '🔴 攻击源' : '🔵 攻击目标'}: ${d.label}</div>
+                    ${loc ? `<div class="tt-row">位置: ${loc}</div>` : ''}
+                    <div class="tt-row">关联攻击类型: ${types.join(', ') || '-'}</div>
+                    <div class="tt-row">关联连接数: ${connLinks.length}</div>
+                `;
+                tooltip.style.display = 'block';
+                tooltip.style.left = (event.pageX - container.getBoundingClientRect().left + 15) + 'px';
+                tooltip.style.top = (event.pageY - container.getBoundingClientRect().top - 10) + 'px';
+            }).on('mousemove', (event) => {
+                tooltip.style.left = (event.pageX - container.getBoundingClientRect().left + 15) + 'px';
+                tooltip.style.top = (event.pageY - container.getBoundingClientRect().top - 10) + 'px';
+            }).on('mouseout', () => {
+                tooltip.style.display = 'none';
+            });
+
+            linkElements.on('mouseover', (event, d) => {
+                const srcId = typeof d.source === 'object' ? d.source.id : d.source;
+                const tgtId = typeof d.target === 'object' ? d.target.id : d.target;
+                tooltip.innerHTML = `
+                    <div class="tt-title">${d.attack_type} (${d.severity})</div>
+                    <div class="tt-row">${srcId} → ${tgtId}</div>
+                    <div class="tt-row">数据包: ${d.packet_count}</div>
+                    <div class="tt-row">${d.description}</div>
+                `;
+                tooltip.style.display = 'block';
+                tooltip.style.left = (event.pageX - container.getBoundingClientRect().left + 15) + 'px';
+                tooltip.style.top = (event.pageY - container.getBoundingClientRect().top - 10) + 'px';
+            }).on('mouseout', () => {
+                tooltip.style.display = 'none';
+            });
+
+            simulation.on('tick', () => {
+                linkElements
+                    .attr('x1', d => d.source.x)
+                    .attr('y1', d => d.source.y)
+                    .attr('x2', d => d.target.x)
+                    .attr('y2', d => d.target.y);
+
+                linkLabels
+                    .attr('x', d => (d.source.x + d.target.x) / 2)
+                    .attr('y', d => (d.source.y + d.target.y) / 2);
+
+                nodeElements.attr('transform', d => `translate(${d.x},${d.y})`);
+            });
+        }
+
+        async function loadData() {
+            try {
+                const [alertsRes, statsRes, graphRes] = await Promise.all([
+                    fetch('/api/alerts'),
+                    fetch('/api/statistics'),
+                    fetch('/api/attack-graph')
+                ]);
+                const alerts = await alertsRes.json();
+                const stats = await statsRes.json();
+                const graphData = await graphRes.json();
+                updateStats(stats);
+                updateTimeline(alerts);
+                updateTable(alerts);
+                renderAttackGraph(graphData);
+                clearMarkers();
+                const seenLocs = new Set();
+                alerts.forEach(alert => {
+                    if (alert.latitude && alert.longitude) {
+                        const key = `${alert.source_ip}_${alert.latitude}_${alert.longitude}`;
+                        if (!seenLocs.has(key)) {
+                            seenLocs.add(key);
+                            addMarker(alert.latitude, alert.longitude, alert);
+                        }
+                    }
+                });
+                if (markers.length > 0) {
+                    const group = L.featureGroup(markers);
+                    map.fitBounds(group.getBounds().pad(0.3));
+                }
+            } catch (e) {
+                console.error('加载数据失败:', e);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            loadData();
+            setInterval(loadData, 10000);
+        });
+    </script>
+</body>
+</html>
